@@ -6,8 +6,8 @@ public final class PromoFeedTest {
         if(PromoFeed.validUrl("http://example.org/test")||PromoFeed.validUrl("https://example.org/x?a=1")||
             PromoFeed.validUrl("https://user:pass@example.org/x")||PromoFeed.validUrl("https://example.org/x#frag"))
             throw new AssertionError("reject HTTP/query/credentials/fragment");
-        String text=PromoFeed.choose("# comment\r\n\n دعوت به خواندن کتاب \r\n",new Random(7));
-        if(!text.equals("دعوت به خواندن کتاب"))throw new AssertionError("line parser");
+        PromoFeed.Ad ad=PromoFeed.choose("\ufeffid,text\r\nabc,\"کتاب, \"\"داستان\"\"\"\r\n",new Random(7));
+        if(!ad.id.equals("abc")||!ad.text.equals("کتاب, \"داستان\""))throw new AssertionError("CSV");
         try{PromoFeed.choose("# comment\n\n",new Random());throw new AssertionError("empty feed");}
         catch(java.io.IOException expected){}
         System.out.println("PASS: feed URL validation, Persian text, empty-feed fallback");

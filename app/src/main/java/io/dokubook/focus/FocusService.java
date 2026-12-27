@@ -104,7 +104,8 @@ public class FocusService extends AccessibilityService {
     private void showOverlay(Engine.Rule r,boolean exhausted,long remaining){
         hideOverlay();
         final boolean promoted=!exhausted && PromoFeed.nextSlot(store.p.getInt("visitV2",0))==0;
-        String reminder=exhausted?"":promoted?localPromotion():store.nextReminder();
+        PromoFeed.Ad ad=promoted?localPromotion():null;
+        String reminder=exhausted?"":ad!=null?ad.text:store.nextReminder();
         BlockOverlay v=new BlockOverlay(this,r.label,exhausted,store,reminder,this::leave);
         WindowManager.LayoutParams lp=new WindowManager.LayoutParams(
             WindowManager.LayoutParams.MATCH_PARENT,WindowManager.LayoutParams.MATCH_PARENT,
@@ -118,20 +119,25 @@ public class FocusService extends AccessibilityService {
         if(!exhausted)store.promoTurn();
         if(promoted){
             v.reminder(reminder,true);
-            refreshFeed(v,token);
+            if(ad!=null)v.postDelayed(()->{
+                if(connected && generation==token && overlay==v && interactive() && v.isShown()
+                    && v.getWindowVisibility()==View.VISIBLE && v.getGlobalVisibleRect(new android.graphics.Rect()))
+                    store.recordView(ad.id);
+            },1000);
+            refreshFeed();
         }
     }
-    private String localPromotion(){
+    private PromoFeed.Ad localPromotion(){
         try{
-            String saved=store.p.getString("publisherCache","");
+            String saved=store.p.getString("adsCsvV3","");
             if(!saved.isEmpty())return PromoFeed.choose(saved,new Random());
-            try(java.io.InputStream in=getResources().openRawResource(R.raw.promotions);
+            try(java.io.InputStream in=getResources().openRawResource(R.raw.ads);
                 java.util.Scanner sc=new java.util.Scanner(in,"UTF-8").useDelimiter("\\A")){
                 return PromoFeed.choose(sc.next(),new Random());
             }
-        } catch(java.io.IOException e){return "دوکو استوری | یک داستان کوتاه بنویس.";}
+        } catch(java.io.IOException e){return new PromoFeed.Ad("story-start","دوکو استوری | یک داستان کوتاه بنویس.");}
     }
-    private void refreshFeed(BlockOverlay view,long token){
+    private void refreshFeed(){
         String url=Store.DEFAULT_FEED_URL;
         if(!PromoFeed.validUrl(url)||refreshing)return;
         refreshing=true;
@@ -139,11 +145,8 @@ public class FocusService extends AccessibilityService {
         network.execute(()->{
             try{
                 String fresh=PromoFeed.fetch(url);
-                data.p.edit().putString("publisherCache",fresh).apply();
-                h.post(()->{
-                    if(connected && token==generation && overlay==view)
-                        view.reminder(localPromotion(),true);
-                });
+                data.p.edit().putString("adsCsvV3",fresh).apply();
+                // The next visit uses the new snapshot. Never swap a visible ad.
             }catch(java.io.IOException ignored){
                 // Failed requests leave the last validated snapshot intact.
             }finally{h.post(()->refreshing=false);}

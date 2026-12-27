@@ -8,7 +8,7 @@ import java.util.*;
 final class Store {
     static final String DEFAULT_REMINDERS = "برای چی وارد این برنامه شدی؟\nاین وقت رو می‌تونی به یکی از هدف‌هات اختصاص بدی.\nقبل از ادامه، یه نفس عمیق بکش.\nقرار بود فقط چند دقیقه اینجا باشی.\nاستراحت حق توئه؛ اما آیا این واقعاً استراحته؟";
     // Replace with your final direct raw HTTPS feed URL before public release.
-    static final String DEFAULT_FEED_URL = "";
+    static final String DEFAULT_FEED_URL = "https://raw.githubusercontent.com/DokuBook/Doku-focus/main/app/src/main/res/raw/ads.csv";
     final SharedPreferences p;
     Store(Context c) { p = c.getSharedPreferences("nice_try", Context.MODE_PRIVATE); }
     List<Engine.Rule> rules() {
@@ -105,6 +105,21 @@ final class Store {
         StringBuilder next=new StringBuilder(); for(int i:bag) next.append(i).append(",");
         p.edit().putString("reminderBag",next.toString()).putInt("lastReminder",index).apply();
         return lines.get(index);
+    }
+    void recordView(String id){
+        String key="adViews:"+id;
+        p.edit().putLong(key,p.getLong(key,0)+1L).apply();
+    }
+    String report(){
+        TreeMap<String,Long> totals=new TreeMap<>();
+        for(Map.Entry<String,?> entry:p.getAll().entrySet()){
+            if(entry.getKey().startsWith("adViews:") && entry.getValue() instanceof Long)
+                totals.put(entry.getKey().substring(8),(Long)entry.getValue());
+        }
+        StringBuilder out=new StringBuilder("ad_id,impressions\n");
+        for(Map.Entry<String,Long> row:totals.entrySet())
+            out.append(row.getKey()).append(',').append(row.getValue()).append('\n');
+        return out.toString();
     }
     boolean promoTurn() {
         int n=PromoFeed.nextSlot(p.getInt("visitV2",0));

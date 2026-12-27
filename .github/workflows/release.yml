@@ -1,0 +1,26 @@
+name: Publish Doku Focus 0.3.0
+on:
+  push:
+    branches: [main]
+    paths: ['releases/doku-focus-v0.3.0-debug.apk']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main' && github.repository == 'DokuBook/Doku-focus'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Verify and publish the signed test APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          file=doku-focus-v0.3.0-debug.apk
+          gh api -H 'Accept: application/vnd.github.raw+json' "repos/$GH_REPO/contents/releases/$file?ref=$GITHUB_SHA" > "$file"
+          echo "2ef1ef3910026ea91617e0a7f233c40e16c0c9e1e00f5f86ad3b73b3f44b448a  $file" > SHA256SUMS
+          sha256sum --check SHA256SUMS
+          gh release create v0.3.0 "$file" SHA256SUMS --target "$GITHUB_SHA" --prerelease --title "Doku Focus 0.3.0" --notes "Android 8+ experimental debug build. Adds the project link, CSV suggestions and device-local impression counts. Requires Accessibility for the time limit. No central analytics."
+          gh release view v0.3.0 --json assets --jq '.assets[].name' | grep -Fx "$file"

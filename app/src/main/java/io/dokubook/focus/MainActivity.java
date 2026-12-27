@@ -95,10 +95,22 @@ public class MainActivity extends Activity {
         Button prefs=Ui.button(this,"جملات شخصی و بازی دکمه فراری",false);
         content.addView(prefs);prefs.setOnClickListener(v->editPrefs());
         Ui.gap(content,12);
+        Button report=Ui.button(this,"آمار نمایش روی این گوشی",false);
+        content.addView(report);Ui.gap(content,10);
+        report.setOnClickListener(v->{
+            String csv=store.report();
+            new AlertDialog.Builder(this).setTitle("نمایش‌های این نصب")
+              .setMessage("هر پیشنهاد بعد از یک ثانیه نمایش یک بار شمرده می‌شه. این عدد تعداد افراد نیست.\n\n"+
+                (csv.indexOf(',')==csv.lastIndexOf(',')?"هنوز نمایشی ثبت نشده.":csv))
+              .setPositiveButton("کپی CSV",(dialog,which)->{
+                  android.content.ClipboardManager cb=(android.content.ClipboardManager)getSystemService(CLIPBOARD_SERVICE);
+                  cb.setPrimaryClip(ClipData.newPlainText("Doku Focus",csv));
+              }).setNegativeButton("بستن",null).show();
+        });
         Button about=Ui.button(this,"درباره",false);
         content.addView(about);about.setOnClickListener(v->about());
         Ui.gap(content,12);
-        content.addView(Ui.text(this,"نسخه آزمایشی 0.2.0 • داده‌ها روی دستگاه • بدون حساب کاربری",12,Ui.MUTED,false));
+        content.addView(Ui.text(this,"نسخه آزمایشی 0.3.0 • داده‌ها روی دستگاه • بدون حساب کاربری",12,Ui.MUTED,false));
         refreshStatus();
     }
     private LinearLayout card(){
@@ -201,15 +213,15 @@ public class MainActivity extends Activity {
         EditText messages=new EditText(this);messages.setMinLines(5);messages.setGravity(Gravity.TOP|Gravity.RIGHT);messages.setText(store.reminderText());l.addView(messages);
         CheckBox playful=new CheckBox(this);playful.setText("بازی دکمه فراری در پایان سهمیه");playful.setChecked(store.playful());l.addView(playful);
         Ui.gap(l,12);
-        l.addView(Ui.text(this,"هر دهمین مراجعه در زمان قفل، یک پیشنهاد تبلیغاتی از سازنده می‌بینی. این نسخه از فهرست آفلاین استفاده می‌کند و خروج همیشه آزاده.",13,Ui.MUTED,false));
+        l.addView(Ui.text(this,"هر دهمین مراجعه در زمان قفل، یک پیشنهاد تبلیغاتی از سازنده می‌بینی. فهرست از گیت‌هاب دریافت می‌شه. تعداد نمایش‌ها فقط روی همین گوشی ذخیره می‌شه و خروج همیشه آزاده.",13,Ui.MUTED,false));
         new AlertDialog.Builder(this).setTitle("جملات شخصی و بازی").setView(scroll)
             .setNegativeButton("لغو",null).setPositiveButton("ذخیره",(d,w)->
                 store.savePrefs(messages.getText().toString(),playful.isChecked())).show();
     }
     private void about(){
-        String[] links={"https://github.com/hanidabir","https://www.linkedin.com/in/haniyeh-dabir/"};
+        String[] links={"https://github.com/hanidabir","https://www.linkedin.com/in/haniyeh-dabir/","https://github.com/DokuBook/Doku-focus"};
         new AlertDialog.Builder(this).setTitle("درباره")
-            .setItems(new String[]{"GitHub","LinkedIn"},(d,i)->{
+            .setItems(new String[]{"GitHub","LinkedIn","گیت‌هاب پروژه"},(d,i)->{
                 try{startActivity(new Intent(Intent.ACTION_VIEW,android.net.Uri.parse(links[i])));}
                 catch(ActivityNotFoundException e){Toast.makeText(this,links[i],Toast.LENGTH_LONG).show();}
             }).show();

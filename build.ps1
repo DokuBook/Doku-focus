@@ -26,7 +26,7 @@ try {
     $xml = [IO.File]::ReadAllText((Join-Path $PSScriptRoot 'app\src\main\AndroidManifest.xml')).Replace('<manifest ', '<manifest package="io.dokubook.focus" ')
     [IO.File]::WriteAllText($manifest,$xml,(New-Object System.Text.UTF8Encoding($false)))
     Run (Join-Path $bt 'aapt2.exe') @('compile','--dir','app\src\main\res','-o',$resZip)
-    Run (Join-Path $bt 'aapt2.exe') @('link','-I',$androidJar,'--manifest',$manifest,'--java',$gen,'--min-sdk-version','26','--target-sdk-version','35','--version-code','2','--version-name','0.2.0','-o',$base,$resZip)
+    Run (Join-Path $bt 'aapt2.exe') @('link','-I',$androidJar,'--manifest',$manifest,'--java',$gen,'--min-sdk-version','26','--target-sdk-version','35','--version-code','3','--version-name','0.3.0','-o',$base,$resZip)
     $sources = @(Get-ChildItem 'app\src\main\java',$gen -Recurse -Filter '*.java' | ForEach-Object {$_.FullName})
     Run 'javac' (@('-encoding','UTF-8','-source','17','-target','17','-cp',$androidJar,'-d',$classes) + $sources)
     Run 'jar' @('cf',$classesJar,'-C',$classes,'.')

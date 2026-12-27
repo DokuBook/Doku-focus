@@ -8,15 +8,15 @@ public class RotationTest {
         index=PromoFeed.nextSlot(index);
         if((index==0)!=(i%10==0))throw new AssertionError(i);
     }
-    String raw=Files.readString(Path.of("app/src/main/res/raw/promotions.txt"));
-    if(PromoFeed.validated(raw).split("\n").length!=5)throw new AssertionError();
-    String cache=PromoFeed.validated("old\nkept");
-    cache=PromoFeed.validated("new\nkept");
-    for(String invalid:new String[]{"","<html>error</html>","# only","x".repeat(401),"\ufffd"}){
+    String raw=Files.readString(Path.of("app/src/main/res/raw/ads.csv"));
+    if(PromoFeed.parse(raw).isEmpty())throw new AssertionError();
+    String cache=PromoFeed.validated("id,text\nold,a\nkept,b");
+    cache=PromoFeed.validated("id,text\nnew,x\nkept,y");
+    for(String invalid:new String[]{"","<html>error</html>","id,text","id,text\nx,"+"x".repeat(401),"id,text\nx,\ufffd","id,text\na,t\na,y","id,text\n=BAD,x","id,text\nb,a,y"}){
         try{cache=PromoFeed.validated(invalid);throw new AssertionError();}
         catch(IOException expected){}
     }
-    if(!cache.equals("new\nkept"))throw new AssertionError();
-    System.out.println("PASS: 100 slots, 5 local messages, replacement and rejected feeds");
+    if(!cache.equals("id,text\nnew,x\nkept,y"))throw new AssertionError();
+    System.out.println("PASS: 100 slots, bundled ads, replacement and rejected feeds");
  }
 }

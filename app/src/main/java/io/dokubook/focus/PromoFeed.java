@@ -24,8 +24,8 @@ final class PromoFeed {
         c.setConnectTimeout(3500);
         c.setReadTimeout(3500);
         c.setUseCaches(false);
-        c.setRequestProperty("Accept","text/plain");
-        c.setRequestProperty("User-Agent","DokuFocus/0.2");
+        c.setRequestProperty("Accept","text/plain, text/csv");
+        c.setRequestProperty("User-Agent","DokuFocus/0.3");
         c.setRequestProperty("Cookie","");
         try {
             if(c.getResponseCode()!=200) throw new IOException("Feed status");
@@ -41,22 +41,39 @@ final class PromoFeed {
             return validated(out.toString(StandardCharsets.UTF_8.name()));
         } finally { c.disconnect(); }
     }
-    static String validated(String body) throws IOException {
-        if(body.indexOf('\ufffd')>=0 || body.indexOf('<')>=0 || body.indexOf('>')>=0
-            || body.indexOf(0)>=0 || body.getBytes(StandardCharsets.UTF_8).length>65536)
-            throw new IOException("Malformed feed");
-        Set<String> rows=new LinkedHashSet<>();
-        for(String line:body.replace("\ufeff","").split("\\r?\\n")){
-            String s=line.trim();
-            if(s.isEmpty()||s.startsWith("#"))continue;
-            if(s.length()>400)throw new IOException("Line too long");
-            rows.add(s);
-        }
-        if(rows.isEmpty())throw new IOException("Empty feed");
-        return String.join("\n",rows);
+    static final class Ad {
+        final String id,text;
+        Ad(String id,String text){ this.id=id;this.text=text; }
     }
-    static String choose(String body,Random random) throws IOException {
-        String[] rows=validated(body).split("\n");
-        return rows[random.nextInt(rows.length)];
+    // One record per line. IDs use a restricted alphabet. Quoted text supports commas and double quotes.
+    static List<Ad> parse(String body) throws IOException {
+        if(body.getBytes(StandardCharsets.UTF_8).length>65536 || body.indexOf('\ufffd')>=0 ||
+            body.indexOf(0)>=0)throw new IOException("Malformed feed");
+        String[] lines=body.replaceFirst("^\ufeff","").split("\\r?\\n");
+        if(lines.length==0 || !lines[0].equals("id,text"))throw new IOException("Header");
+        List<Ad> ads=new ArrayList<>();
+        Set<String> seen=new HashSet<>();
+        for(int i=1;i<lines.length;i++){
+            String line=lines[i].trim();
+            if(line.isEmpty())continue;
+            int comma=line.indexOf(',');
+            if(comma<1)throw new IOException("Row");
+            String id=line.substring(0,comma), text=line.substring(comma+1).trim();
+            if(!id.matches("[A-Za-z0-9][A-Za-z0-9_-]{0,63}")||!seen.add(id))throw new IOException("ID");
+            if(text.startsWith("\"")&&text.endsWith("\"")&&text.length()>=2){
+                text=text.substring(1,text.length()-1);
+                if(text.replace("\"\"","").contains("\""))throw new IOException("Quotes");
+                text=text.replace("\"\"","\"").trim();
+            }else if(text.contains(",")||text.contains("\""))throw new IOException("Fields");
+            if(text.isEmpty()||text.length()>400||text.contains("<")||text.contains(">")||text.contains("\r"))
+                throw new IOException("Text");
+            ads.add(new Ad(id,text));
+        }
+        if(ads.isEmpty())throw new IOException("Empty feed");
+        return ads;
+    }
+    static String validated(String body)throws IOException {parse(body);return body;}
+    static Ad choose(String body,Random random)throws IOException{
+        List<Ad> ads=parse(body);return ads.get(random.nextInt(ads.size()));
     }
 }
