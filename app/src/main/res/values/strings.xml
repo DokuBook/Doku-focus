@@ -1,0 +1,14 @@
+<resources>
+    <string name="app_name">Doku Focus</string>
+    <string name="service_name">Doku Focus — محدودیت زمان</string>
+    <string name="service_description">برای تشخیص نام بسته برنامه فعال و نمایش صفحه توقف روی برنامه‌های انتخابی شما. محتوای پنجره، پیام‌ها و رمزها خوانده نمی‌شوند. هر زمان بخواهید می‌توانید سرویس را خاموش کنید.</string>
+    <style name="AppTheme" parent="android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:fontFamily">sans</item>
+        <item name="android:colorAccent">#885D00</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:statusBarColor">#FFFCF6</item>
+        <item name="android:navigationBarColor">#FFFCF6</item>
+        <item name="android:windowLightNavigationBar">true</item>
+        <item name="android:windowBackground">#FFFCF6</item>
+    </style>
+</resources>
