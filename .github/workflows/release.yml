@@ -12,9 +12,6 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
       - name: Verify and publish the signed test APK
         env:
           GH_TOKEN: ${{ github.token }}
@@ -22,8 +19,8 @@ jobs:
         run: |
           set -euo pipefail
           file=doku-focus-v0.3.0-debug.apk
-          cp "releases/$file" "$file"
+          gh api "repos/$GH_REPO/contents/releases/$file?ref=main" --jq .content | base64 --decode > "$file"
           echo "2ef1ef3910026ea91617e0a7f233c40e16c0c9e1e00f5f86ad3b73b3f44b448a  $file" > SHA256SUMS
           sha256sum --check SHA256SUMS
-          gh release create v0.3.0 "$file" SHA256SUMS --target "$GITHUB_SHA" --prerelease --title "Doku Focus 0.3.0" --notes "Android 8+ experimental debug build. Adds the project link, CSV suggestions and device-local impression counts. Requires Accessibility for the time limit. No central analytics."
+          gh release create v0.3.0 "$file" SHA256SUMS --target main --prerelease --title "Doku Focus 0.3.0" --notes "Android 8+ experimental debug build. Adds the project link, CSV suggestions and device-local impression counts. Requires Accessibility for the time limit. No central analytics."
           gh release view v0.3.0 --json assets --jq '.assets[].name' | grep -Fx "$file"
