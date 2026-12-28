@@ -26,3 +26,18 @@ assert.equal(post({...p,eventId:'evt-'+'b'.repeat(32),adId:'fake'}).error,'unkno
 lock=false;assert.equal(post(p).error,'retry');assert.equal(rows.length,1);
 catalog[0][2]=false;assert.deepEqual(JSON.parse(get('ads')).ads,[]);
 console.log('PASS: feed, CSV, probe, retry, deduplication, conflict, inactive and invalid inputs');
+catalog.push(['Story-AD','other',true]);
+assert.equal(JSON.parse(get('ads')).ok,false);
+let bound, valid=false, writes=0;
+const tab=headers=>({getMaxRows:()=>1000,setFrozenRows(){},getRange:range=>({
+  getDisplayValues:()=>[headers.split('|')],setNumberFormat(){},setNote(){},setDataValidation(){},
+  setFormulas(f){assert.equal(range,'E5:E204');assert.equal(f.length,200);assert.match(f[199][0],/B204/);writes++}
+})});
+const template={getId:()=>'sample',setSpreadsheetLocale(){},setSpreadsheetTimeZone(){},
+ getSheetByName:n=>n==='Ads'?tab(valid?'Ad ID|Public text|Active|Reported impressions':'other'):tab('Received (Tehran)|Event ID|Ad ID|Impressions')};
+ctx.SpreadsheetApp.getActiveSpreadsheet=()=>template;
+ctx.SpreadsheetApp.newDataValidation=()=>({requireCheckbox:()=>({build:()=>true})});
+ctx.PropertiesService.getScriptProperties=()=>({getProperty:()=>bound,setProperty:(_,id)=>bound=id});
+assert.throws(()=>ctx.setup(),/template/);assert.equal(writes,0);
+valid=true;ctx.setup();ctx.setup();assert.equal(bound,'sample');assert.equal(writes,1);
+console.log('PASS: ID collision, template validation, formula refresh and repeat setup');

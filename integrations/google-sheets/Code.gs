@@ -1,4 +1,4 @@
-// Doku Focus | Paste into Extensions > Apps Script of a NEW, PRIVATE spreadsheet.
+// Doku Focus | Paste into Extensions > Apps Script of the private Doku Focus template or a blank private sheet.
 // Run setup once in the editor. Deploy as owner, anonymous read/write API.
 // Only active texts are public. Anonymous counts are estimates, never billing evidence.
 const DF_KEY = 'DOKU_FOCUS_SHEET_V1';
@@ -11,13 +11,23 @@ function setup() {
   const props = PropertiesService.getScriptProperties();
   const id = props.getProperty(DF_KEY);
   if (id && id !== ss.getId()) throw Error('This project is already bound.');
-  if (id && ss.getSheetByName('Ads') && ss.getSheetByName('Events')) return;
-  if (ss.getSheetByName('Ads') || ss.getSheetByName('Events'))
-    throw Error('Use an empty spreadsheet. Existing tabs were left unchanged.');
-  const initial = ss.getSheets()[0];
-  const a = ss.getSheets().length === 1 && !initial.getLastRow()
-    ? initial.setName('Ads') : ss.insertSheet('Ads');
-  const log = ss.insertSheet('Events');
+  let a = ss.getSheetByName('Ads'), log = ss.getSheetByName('Events');
+  const prepared = Boolean(a || log);
+  if (prepared) {
+    if (!a || !log ||
+        a.getRange('B4:E4').getDisplayValues()[0].join('|') !== 'Ad ID|Public text|Active|Reported impressions' ||
+        log.getRange('B4:E4').getDisplayValues()[0].join('|') !== 'Received (Tehran)|Event ID|Ad ID|Impressions')
+      throw Error('Unexpected template. Existing data left unchanged.');
+    if (id) return;
+    if (a.getMaxRows()<204) a.insertRowsAfter(a.getMaxRows(),204-a.getMaxRows());
+    if (log.getMaxRows()<1000) log.insertRowsAfter(log.getMaxRows(),1000-log.getMaxRows());
+  } else {
+    const initial = ss.getSheets()[0];
+    if (id || ss.getSheets().length !== 1 || initial.getLastRow())
+      throw Error('Use the Doku Focus template or a blank sheet.');
+    a = initial.setName('Ads');
+    log = ss.insertSheet('Events');
+  }
   ss.setSpreadsheetLocale('en_US');
   ss.setSpreadsheetTimeZone('Asia/Tehran');
   function layout(s,title,headers,widths) {
@@ -28,13 +38,19 @@ function setup() {
       .setFontWeight('bold').setBackground('#F7CB4B').setFontColor('#26231A');
     widths.forEach((w,i)=>s.setColumnWidth(i+2,w));
   }
-  layout(a,'Doku Focus · Campaigns',['Ad ID','Public text','Active','Reported impressions'],[220,540,95,190]);
-  layout(log,'Doku Focus · Received reports',['Received (Tehran)','Event ID','Ad ID','Impressions'],[220,340,220,130]);
-  a.getRange('B5:C204').setNumberFormat('@').setFontColor('#174A9B');
-  a.getRange('C5:C204').setWrap(true);
-  a.getRange('D5:D204').insertCheckboxes();
-  a.getRange('B5:D5').setValues([['story-ad','جای گوش دادن به داستان بقیه برو تو https://dokubook.ir داستان خودت رو بنویس =)',true]]);
-  a.setRowHeight(5,48);
+  if (prepared) {
+    a.setFrozenRows(4);
+    log.setFrozenRows(4);
+    a.getRange('D5:D204').setDataValidation(SpreadsheetApp.newDataValidation().requireCheckbox().build());
+  } else {
+    layout(a,'Doku Focus · Campaigns',['Ad ID','Public text','Active','Reported impressions'],[220,540,95,190]);
+    layout(log,'Doku Focus · Received reports',['Received (Tehran)','Event ID','Ad ID','Impressions'],[220,340,220,130]);
+    a.getRange('B5:C204').setNumberFormat('@').setFontColor('#174A9B');
+    a.getRange('C5:C204').setWrap(true);
+    a.getRange('D5:D204').insertCheckboxes();
+    a.getRange('B5:D5').setValues([['story-ad','جای گوش دادن به داستان بقیه برو تو https://dokubook.ir داستان خودت رو بنویس =)',true]]);
+    a.setRowHeight(5,48);
+  }
   a.getRange('E5:E204').setFormulas(Array.from({length:DF_MAX},(_,i)=>
     ['=IF(B'+(i+5)+'="","",SUMIF(Events!D$5:D,B'+(i+5)+',Events!E$5:E))']));
   log.getRange('B5:B').setNumberFormat('yyyy-mm-dd hh:mm:ss');
@@ -51,11 +67,12 @@ function book_() {
 }
 function catalog_(ss) {
   const rows=ss.getSheetByName('Ads').getRange(5,2,DF_MAX,3).getValues();
-  const seen=new Set(), ads=[];
+  const seen=new Set(), folded=new Set(), ads=[];
   for(const [key,body,enabled] of rows){
     const id=String(key).trim(), text=String(body).trim();
     if(!id && !text && enabled!==true)continue;
-    if(!DF_ID.test(id)||seen.has(id))throw Error('Check ad IDs');
+    if(!DF_ID.test(id)||folded.has(id.toLowerCase()))throw Error('Check ad IDs');
+    folded.add(id.toLowerCase());
     seen.add(id);
     if(enabled!==true)continue;
     if(!text || text.length>400 || /[\r\n<>\u0000]/.test(text))throw Error('Check ad text');
