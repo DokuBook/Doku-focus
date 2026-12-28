@@ -95,22 +95,10 @@ public class MainActivity extends Activity {
         Button prefs=Ui.button(this,"جملات شخصی و بازی دکمه فراری",false);
         content.addView(prefs);prefs.setOnClickListener(v->editPrefs());
         Ui.gap(content,12);
-        Button report=Ui.button(this,"آمار نمایش روی این گوشی",false);
-        content.addView(report);Ui.gap(content,10);
-        report.setOnClickListener(v->{
-            String csv=store.report();
-            new AlertDialog.Builder(this).setTitle("نمایش‌های این نصب")
-              .setMessage("هر پیشنهاد بعد از یک ثانیه نمایش یک بار شمرده می‌شه. این عدد تعداد افراد نیست.\n\n"+
-                (csv.indexOf(',')==csv.lastIndexOf(',')?"هنوز نمایشی ثبت نشده.":csv))
-              .setPositiveButton("کپی CSV",(dialog,which)->{
-                  android.content.ClipboardManager cb=(android.content.ClipboardManager)getSystemService(CLIPBOARD_SERVICE);
-                  cb.setPrimaryClip(ClipData.newPlainText("Doku Focus",csv));
-              }).setNegativeButton("بستن",null).show();
-        });
         Button about=Ui.button(this,"درباره",false);
         content.addView(about);about.setOnClickListener(v->about());
         Ui.gap(content,12);
-        content.addView(Ui.text(this,"نسخه آزمایشی 0.3.0 • داده‌ها روی دستگاه • بدون حساب کاربری",12,Ui.MUTED,false));
+        content.addView(Ui.text(this,"نسخه آزمایشی 0.3.1 • داده‌ها روی دستگاه • بدون حساب کاربری",12,Ui.MUTED,false));
         refreshStatus();
     }
     private LinearLayout card(){
@@ -129,6 +117,8 @@ public class MainActivity extends Activity {
             Engine.State s=store.state(r.packageName);
             long now=System.currentTimeMillis(),elapsed=SystemClock.elapsedRealtime();
             int boot=Settings.Global.getInt(getContentResolver(),Settings.Global.BOOT_COUNT,-1);
+            // Preview the service decision without writing stale UI state.
+            Engine.refillAfterBreak(r,s,now,elapsed,boot);
             long rest=s.remaining(now,elapsed,boot);
             if(!r.enabled)t.setText("غیرفعال");
             else if(!running())t.setText("سرویس اندروید خاموش است");
@@ -174,7 +164,7 @@ public class MainActivity extends Activity {
     private void editRule(String pkg,String label,Engine.Rule old){
         ScrollView scroll=new ScrollView(this);LinearLayout l=dialogBody(scroll);
         EditText quota=number(l,"مدت استفاده مجاز (دقیقه)",old==null?5:Math.max(1,old.quotaMs/Engine.MINUTE));
-        EditText cooldown=number(l,"مدت انتظار پس از مصرف سهمیه (دقیقه)",old==null?120:Math.max(1,old.cooldownMs/Engine.MINUTE));
+        EditText cooldown=number(l,"وقفه لازم برای شارژ کامل (دقیقه)",old==null?120:Math.max(1,old.cooldownMs/Engine.MINUTE));
         CheckBox test=new CheckBox(this);test.setText("حالت تست سریع: ۳۰ ثانیه استفاده / ۶۰ ثانیه انتظار");
         test.setChecked(old!=null && old.quotaMs==30_000 && old.cooldownMs==60_000);l.addView(test);
         test.setOnCheckedChangeListener((b,c)->{quota.setEnabled(!c);cooldown.setEnabled(!c);});
@@ -189,7 +179,7 @@ public class MainActivity extends Activity {
         end.setOnClickListener(v->new TimePickerDialog(this,(p,h,m)->{times[1]=h*60+m;end.setText("تا "+Ui.clock(times[1]));},times[1]/60,times[1]%60,true).show());
         timesRow.setVisibility(allDay.isChecked()?View.GONE:View.VISIBLE);
         allDay.setOnCheckedChangeListener((b,c)->timesRow.setVisibility(c?View.GONE:View.VISIBLE));
-        Ui.gap(l,10);l.addView(Ui.text(this,"بازه هر روز تکرار می‌شود. از نیمه‌شب هم می‌تواند عبور کند. خارج از بازه اپ آزاد است و زمان مصرف نمی‌شود. دوره انتظار در پس‌زمینه ادامه دارد.",13,Ui.MUTED,false));
+        Ui.gap(l,10);l.addView(Ui.text(this,"اگر به اندازه یک وقفه کامل از برنامه دور بمونی، حتی سهمیه نیمه‌مصرف‌شده هم کامل شارژ می‌شه. بازه هر روز تکرار می‌شود. از نیمه‌شب هم می‌تواند عبور کند. خارج از بازه اپ آزاد است و زمان مصرف نمی‌شود. دوره انتظار در پس‌زمینه ادامه دارد.",13,Ui.MUTED,false));
         if(old!=null){Ui.gap(l,8);l.addView(Ui.text(this,"ذخیره تنظیمات جدید، سهمیه و انتظار فعلی را از نو شروع می‌کند.",13,Ui.MUTED,false));}
         AlertDialog d=new AlertDialog.Builder(this).setTitle(label).setView(scroll).setNegativeButton("لغو",null).setPositiveButton("ذخیره",null).create();
         d.setOnShowListener(x->d.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v->{

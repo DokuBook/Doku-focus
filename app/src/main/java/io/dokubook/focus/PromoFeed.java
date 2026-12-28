@@ -25,7 +25,7 @@ final class PromoFeed {
         c.setReadTimeout(3500);
         c.setUseCaches(false);
         c.setRequestProperty("Accept","text/plain, text/csv");
-        c.setRequestProperty("User-Agent","DokuFocus/0.3");
+        c.setRequestProperty("User-Agent","DokuFocus/0.3.1");
         c.setRequestProperty("Cookie","");
         try {
             if(c.getResponseCode()!=200) throw new IOException("Feed status");

@@ -17,7 +17,7 @@ mkdir -p "$TMP"/{gen,classes,dex} dist "$HOME/.android"
 sed 's/<manifest /<manifest package="io.dokubook.focus" /' app/src/main/AndroidManifest.xml >"$TMP/AndroidManifest.xml"
 "$BT/aapt2" compile --dir app/src/main/res -o "$TMP/res.zip"
 "$BT/aapt2" link -I "$ANDROID_JAR" --manifest "$TMP/AndroidManifest.xml" --java "$TMP/gen" \
-    --min-sdk-version 26 --target-sdk-version 35 --version-code 3 --version-name 0.3.0 \
+    --min-sdk-version 26 --target-sdk-version 35 --version-code 4 --version-name 0.3.1 \
     -o "$TMP/base.apk" "$TMP/res.zip"
 mapfile -d '' SOURCES < <(find app/src/main/java "$TMP/gen" -name '*.java' -print0)
 "${JAVAC[@]}" -encoding UTF-8 -source 17 -target 17 -cp "$ANDROID_JAR" -d "$TMP/classes" "${SOURCES[@]}"

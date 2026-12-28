@@ -90,12 +90,17 @@ public class FocusService extends AccessibilityService {
             previousCounting=false;if(render)hideOverlay();return;
         }
         Engine.State s=store.state(rule.packageName);
+        long lastActive=s.lastUseElapsed; int savedBoot=s.lastUseBoot;
         long oldUsed=s.usedMs,oldWall=s.unlockWall,oldElapsed=s.unlockElapsed;int oldBoot=s.boot;
         boolean active=rule.activeAt(Ui.minute());
         boolean exhausted=Engine.advance(rule,s,wall,elapsed,boot,delta,active&&previousCounting);
+        if(active && !previousCounting && s.usedMs>0 && !s.hasCooldown()){
+            // A short return also interrupts a continuous break.
+            s.touch(wall,elapsed,boot);
+        }
         long remaining=s.remaining(wall,elapsed,boot);
         previousCounting=active&&remaining==0;
-        if(oldUsed!=s.usedMs||oldWall!=s.unlockWall||oldElapsed!=s.unlockElapsed||oldBoot!=s.boot)store.state(rule.packageName,s);
+        if(lastActive!=s.lastUseElapsed||savedBoot!=s.lastUseBoot||oldUsed!=s.usedMs||oldWall!=s.unlockWall||oldElapsed!=s.unlockElapsed||oldBoot!=s.boot)store.state(rule.packageName,s);
         if(!render)return;
         if(!active||remaining<=0){hideOverlay();return;}
         if(overlay==null||!rule.packageName.equals(overlayPackage))showOverlay(rule,exhausted,remaining);

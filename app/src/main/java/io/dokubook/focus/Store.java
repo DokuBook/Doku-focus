@@ -64,6 +64,7 @@ final class Store {
             s.unlockWall=j.optLong("unlockWall");
             s.unlockElapsed=j.optLong("unlockElapsed");
             s.boot=j.optInt("boot",-1);
+            s.touch(j.optLong("lastUseWall"),j.optLong("lastUseElapsed"),j.optInt("lastUseBoot",-1));
         } catch (JSONException ignored) {}
         return s;
     }
@@ -71,7 +72,9 @@ final class Store {
         try {
             JSONObject j=new JSONObject();
             j.put("used",s.usedMs).put("unlockWall",s.unlockWall)
-             .put("unlockElapsed",s.unlockElapsed).put("boot",s.boot);
+             .put("unlockElapsed",s.unlockElapsed).put("boot",s.boot)
+             .put("lastUseWall",s.lastUseWall).put("lastUseElapsed",s.lastUseElapsed)
+             .put("lastUseBoot",s.lastUseBoot);
             p.edit().putString("state:"+pkg,j.toString()).apply();
         } catch (JSONException ex) { throw new IllegalStateException(ex); }
     }
@@ -109,17 +112,6 @@ final class Store {
     void recordView(String id){
         String key="adViews:"+id;
         p.edit().putLong(key,p.getLong(key,0)+1L).apply();
-    }
-    String report(){
-        TreeMap<String,Long> totals=new TreeMap<>();
-        for(Map.Entry<String,?> entry:p.getAll().entrySet()){
-            if(entry.getKey().startsWith("adViews:") && entry.getValue() instanceof Long)
-                totals.put(entry.getKey().substring(8),(Long)entry.getValue());
-        }
-        StringBuilder out=new StringBuilder("ad_id,impressions\n");
-        for(Map.Entry<String,Long> row:totals.entrySet())
-            out.append(row.getKey()).append(',').append(row.getValue()).append('\n');
-        return out.toString();
     }
     boolean promoTurn() {
         int n=PromoFeed.nextSlot(p.getInt("visitV2",0));

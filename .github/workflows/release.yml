@@ -1,8 +1,8 @@
-name: Publish Doku Focus 0.3.0
+name: Publish Doku Focus 0.3.1
 on:
   push:
     branches: [main]
-    paths: ['releases/doku-focus-v0.3.0-debug.apk', '.github/workflows/release.yml']
+    paths: ['releases/doku-focus-v0.3.1-debug.apk', '.github/workflows/release.yml']
   workflow_dispatch:
 permissions:
   contents: write
@@ -18,9 +18,9 @@ jobs:
           GH_REPO: ${{ github.repository }}
         run: |
           set -euo pipefail
-          file=doku-focus-v0.3.0-debug.apk
+          file=doku-focus-v0.3.1-debug.apk
           gh api "repos/$GH_REPO/contents/releases/$file?ref=main" --jq .content | base64 --decode > "$file"
-          echo "2ef1ef3910026ea91617e0a7f233c40e16c0c9e1e00f5f86ad3b73b3f44b448a  $file" > SHA256SUMS
+          echo "66286d569c4d54bcf03e6339f8ab2c0eab7b04e4c0393b0c4a664ca4bc1f5bd2  $file" > SHA256SUMS
           sha256sum --check SHA256SUMS
-          gh release create v0.3.0 "$file" SHA256SUMS --target main --prerelease --title "Doku Focus 0.3.0" --notes "Android 8+ experimental debug build. Adds the project link, CSV suggestions and device-local impression counts. Requires Accessibility for the time limit. No central analytics."
-          gh release view v0.3.0 --json assets --jq '.assets[].name' | grep -Fx "$file"
+          gh release create v0.3.1 "$file" SHA256SUMS --target main --prerelease --title "Doku Focus 0.3.1" --notes "Android 8+ experimental debug build. A full uninterrupted break restores a partial allowance. Impression counters stay local with no report screen. Requires Accessibility for the time limit. No central analytics."
+          gh release view v0.3.1 --json assets --jq '.assets[].name' | grep -Fx "$file"
